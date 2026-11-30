@@ -73,6 +73,39 @@ class DriverStatementTest extends TestCase
         return app(FinancialStatementController::class)->getWeekResults(1, 1, $company);
     }
 
+    public function test_missing_or_deleted_fiscal_contract_blocks_calculation(): void
+    {
+        foreach ([null, 999, 1] as $contractId) {
+            DB::table('drivers')->where('id', 1)->update(['contract_vat_id' => $contractId]);
+            if ($contractId === 1) {
+                DB::table('contract_vats')->where('id', 1)->update(['deleted_at' => now()]);
+            }
+            try {
+                $this->report();
+                $this->fail('Missing fiscal contract must not produce financial totals');
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString('Motorista Teste', $exception->errors()['contract_vat'][0]);
+            }
+        }
+    }
+
+    public function test_missing_fiscal_contract_does_not_replace_saved_statement(): void
+    {
+        Gate::before(fn ($user = null) => true);
+        $this->activity(1, 1, 110, 10);
+        app(RecordedLogController::class)->recordLog(1, 1, 1, 9999);
+        $saved = DB::table('recorded_logs')->first();
+        DB::table('drivers')->where('id', 1)->update(['contract_vat_id' => null]);
+        try {
+            app(RecordedLogController::class)->recordLog(1, 1, 1, 9999);
+            $this->fail('Recording accepted without fiscal contract');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('contract_vat', $exception->errors());
+            $this->assertEquals($saved, DB::table('recorded_logs')->first());
+            $this->assertSame(1, DB::table('recorded_logs')->count());
+        }
+    }
+
     public function test_single_company_keeps_contract_tip_and_fee_rules(): void
     {
         $this->activity(1, 1, 110, 10);

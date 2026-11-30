@@ -631,6 +631,12 @@ trait Reports
             }
         }
 
+        if ($driver && !$driver->contract_vat) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'contract_vat' => "O motorista {$driver->name} não tem um contrato fiscal válido associado. Reveja o contrato fiscal (Contract Vat) na ficha do motorista antes de calcular ou gravar o extrato.",
+            ]);
+        }
+
         $tvde_week = TvdeWeek::find($tvde_week_id);
         if (!$tvde_week) {
             $tvde_week = TvdeWeek::whereHas('tvdeActivities', function ($activity) use ($company_id) {

@@ -283,8 +283,19 @@
             @else
             <div class="panel panel-default unavailable-panel">
                 <div class="panel-body">
+                    @if(!empty($configurationError))
+                    <h3 class="unavailable-title">Configuração do motorista incompleta</h3>
+                    <p class="unavailable-text">{{ $configurationError }}</p>
+                    <p>Pode selecionar outro motorista nos filtros acima.</p>
+                    @if($driver)
+                    @can('driver_edit')
+                    <a class="btn btn-primary" href="{{ route('admin.drivers.edit', $driver->id) }}">Rever ficha do motorista</a>
+                    @endcan
+                    @endif
+                    @else
                     <h3 class="unavailable-title">Extrato ainda nao disponivel.</h3>
                     <p class="unavailable-text">Aguarde a gravacao da semana para consultar os valores.</p>
+                    @endif
                 </div>
             </div>
             @endif

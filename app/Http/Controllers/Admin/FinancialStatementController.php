@@ -133,7 +133,18 @@ class FinancialStatementController extends Controller
                 return view('admin.financialStatements.index')->with($data);
             }
 
-            $results = $this->getWeekResults($tvde_week_id, $driver_id, $company_id);
+            try {
+                $results = $this->getWeekResults($tvde_week_id, $driver_id, $company_id);
+            } catch (\Illuminate\Validation\ValidationException $exception) {
+                if (!isset($exception->errors()['contract_vat'])) {
+                    throw $exception;
+                }
+
+                return view('admin.financialStatements.index')->with(array_merge($baseData, [
+                    'driver' => $drivers->firstWhere('id', $driver_id),
+                    'configurationError' => $exception->errors()['contract_vat'][0],
+                ]));
+            }
             $data = array_merge($baseData, [
                 'bolt_activities' => $results['bolt_activities'],
                 'uber_activities' => $results['uber_activities'],
