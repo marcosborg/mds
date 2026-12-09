@@ -105,47 +105,71 @@ class AdjustmentCsvImportTest extends TestCase
         }
     }
 
-    public function test_upload_preview_and_import_resolve_companies_without_selection(): void
+    /** @dataProvider driverMappingModes */
+    public function test_upload_and_import_without_company_id_use_the_only_company(bool $matchDrivers): void
     {
+        DB::table('companies')->where('id', 2)->update(['deleted_at' => now()]);
         $index = route('admin.adjustments.index');
         $this->withSession(['company_id' => 0])->from($index);
+
+        $fields = ['name', 'type', 'amount'];
+        $values = ['Portagens', 'deduct', '12.50'];
+        if ($matchDrivers) {
+            $fields[] = 'drivers';
+            $values[] = 'Ana';
+        }
         $csv = UploadedFile::fake()->createWithContent('ajustes.csv',
-            "name,type,amount,drivers\nPortagens,deduct,12.50,Sara\nPortagens,deduct,4.00,Rui\n");
+            implode(',', $fields) . "\n" . implode(',', $values) . "\n");
 
         $preview = $this->post(route('admin.adjustments.parseCsvImport', ['model' => 'Adjustment']), [
             'header' => 'on',
             'csv_files' => [$csv],
-        ])->assertOk()->assertSee('Motorista (nome)')->assertSee('Todas as empresas');
+        ])->assertOk()->assertSee('Não precisa de incluir o ID da empresa');
         $this->assertDatabaseCount('adjustments', 0);
         $this->post(route('admin.adjustments.processCsvImport'), [
             'modelName' => 'Adjustment',
             'hasHeader' => '1',
             'filenames' => $preview->viewData('filenames'),
-            'fields' => ['name', 'type', 'amount', 'drivers'],
+            'fields' => $fields,
             'redirect' => $index,
         ])->assertRedirect($index)->assertSessionHas('message', '1 ficheiros CSV importados com sucesso');
 
-        $adjustments = Adjustment::with('drivers')->orderBy('id')->get();
-        $this->assertEquals([1, 2], $adjustments->pluck('company_id')->all());
-        $this->assertEquals([[6], [3]], $adjustments->map(fn ($a) => $a->drivers->pluck('id')->all())->all());
+        $adjustment = Adjustment::firstOrFail();
+        $this->assertEquals(1, $adjustment->company_id);
+        $this->assertEquals($matchDrivers ? [1] : [], $adjustment->drivers->pluck('id')->all());
     }
 
-    public function test_ambiguous_names_across_companies_roll_back_the_file(): void
+    public static function driverMappingModes(): array
+    {
+        return ['com motorista' => [true], 'sem motorista' => [false]];
+    }
+
+    public function test_does_not_guess_the_company_when_several_are_available(): void
     {
         session()->forget('company_id');
-        try {
-            $this->import(['Rui', 'Ana']);
-            $this->fail('Expected a row error');
-        } catch (ValidationException $e) {
-            $this->assertStringContainsString('Linha 3: nome de motorista ambíguo', $e->errors()['drivers'][0]);
+        foreach ([true, false] as $matchDrivers) {
+            try {
+                $this->import(['Rui'], $matchDrivers);
+                $this->fail('Expected a company selection error');
+            } catch (ValidationException $e) {
+                $this->assertStringContainsString('selecione a empresa', $e->errors()['company_id'][0]);
+            }
         }
         $this->assertDatabaseCount('adjustments', 0);
         $this->assertDatabaseCount('adjustment_driver', 0);
     }
 
-    public function test_csv_company_cannot_override_the_resolved_company(): void
+    public function test_existing_company_wide_csv_can_still_provide_company_id(): void
     {
         session()->forget('company_id');
+        $this->import([''], false, 2);
+        $this->assertDatabaseHas('adjustments', ['company_id' => 2]);
+        $this->assertDatabaseCount('adjustment_driver', 0);
+    }
+
+    public function test_csv_company_cannot_override_the_resolved_company(): void
+    {
+        session(['company_id' => 2]);
         try {
             $this->import(['Rui'], true, 1);
             $this->fail('Expected a company mismatch');

@@ -24,9 +24,9 @@
 
                     @if($modelName === 'Adjustment')
                         <p>
-                            Associe a coluna com o nome do motorista a «Motorista (nome)».
-                            Em «Todas as empresas», cada ajuste fica associado à empresa do respetivo motorista.
-                            Se houver nomes iguais, pode selecionar a empresa e tentar novamente.
+                            Não precisa de incluir o ID da empresa no CSV se já selecionou a empresa
+                            ou se só tem uma empresa disponível. Se o CSV tiver nomes de motoristas,
+                            associe essa coluna a «Motorista (nome)».
                         </p>
                     @endif
 

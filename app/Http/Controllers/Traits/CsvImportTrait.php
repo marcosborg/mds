@@ -172,9 +172,9 @@ trait CsvImportTrait
             }
         }
 
-        if ($model === \App\Models\Adjustment::class && isset($fields['drivers'])) {
+        if ($model === \App\Models\Adjustment::class) {
             return app(\App\Services\AdjustmentCsvImport::class)->save(
-                $insert, auth()->user(), (int) session('company_id'), $hasHeader ? 2 : 1
+                $insert, auth()->user(), (int) session('company_id'), $hasHeader ? 2 : 1, isset($fields['drivers'])
             );
         }
 
