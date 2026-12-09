@@ -22,6 +22,14 @@
                     <input type="hidden" name="modelName" value="{{ $modelName }}" />
                     <input type="hidden" name="redirect" value="{{ $redirect }}" />
 
+                    @if($modelName === 'Adjustment')
+                        <p>
+                            Associe a coluna com o nome do motorista a «Motorista (nome)».
+                            Em «Todas as empresas», cada ajuste fica associado à empresa do respetivo motorista.
+                            Se houver nomes iguais, pode selecionar a empresa e tentar novamente.
+                        </p>
+                    @endif
+
                     <table class="table">
                         @if(isset($headers))
                             <tr>

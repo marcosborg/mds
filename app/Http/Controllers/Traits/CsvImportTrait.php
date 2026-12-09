@@ -173,7 +173,9 @@ trait CsvImportTrait
         }
 
         if ($model === \App\Models\Adjustment::class && isset($fields['drivers'])) {
-            return app(\App\Services\AdjustmentCsvImport::class)->save($insert, (int) session('company_id'), $hasHeader ? 2 : 1);
+            return app(\App\Services\AdjustmentCsvImport::class)->save(
+                $insert, auth()->user(), (int) session('company_id'), $hasHeader ? 2 : 1
+            );
         }
 
         $for_insert = array_chunk($insert, 100);
