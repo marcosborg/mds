@@ -21,4 +21,4 @@ jobs:
           extensions: sqlite3, pdo_sqlite, gd, zip, intl, bcmath
           coverage: none
       - run: composer install --prefer-dist --no-interaction
-      - run: vendor/bin/phpunit tests/Feature/AdjustmentCsvImportTest.php
+      - run: php vendor/phpunit/phpunit/phpunit tests/Feature/AdjustmentCsvImportTest.php
